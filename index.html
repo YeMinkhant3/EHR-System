@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EHR UI – Demo (HTML/CSS/JS Only)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0b0e13;          /* app background */
+      --panel:#121721;       /* cards / surfaces */
+      --panel-2:#0f141d;     /* sidebar */
+      --muted:#6b778d;       /* secondary text */
+      --text:#e8eef8;        /* primary text */
+      --brand:#30a5ff;       /* primary brand */
+      --ok:#19c37d;          /* success */
+      --warn:#f4b400;        /* warning */
+      --bad:#ff5a5f;         /* error */
+      --border:#212a38;      /* subtle borders */
+      --chip:#1b2534;        /* pills */
+      --focus:0 0 0 3px rgba(48,165,255,.25);
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+      --radius:16px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background:var(--bg); color:var(--text);
+      font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+      line-height:1.35;
+    }
+    /* Layout */
+    .app{display:grid; grid-template-columns:280px 1fr; min-height:100vh}
+    .sidebar{background:var(--panel-2); padding:20px; position:sticky; top:0; height:100vh; border-right:1px solid var(--border)}
+    .brand{display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.3px; margin-bottom:16px}
+    .brand .logo{width:36px;height:36px; display:grid; place-items:center; border-radius:12px; background:linear-gradient(135deg,#30a5ff,#7ad7f0); color:#001521; font-weight:900}
+    .side-search{position:relative; margin:16px 0}
+    .side-search input{width:100%; padding:12px 40px 12px 12px; border-radius:12px; background:#0c111b; border:1px solid var(--border); color:var(--text)}
+    .side-search svg{position:absolute; right:10px; top:50%; transform:translateY(-50%); opacity:.7}
+    .nav{display:flex; flex-direction:column; gap:6px; margin-top:12px}
+    .nav a{padding:10px 12px; border-radius:10px; color:var(--text); text-decoration:none; display:flex; align-items:center; gap:10px; border:1px solid transparent}
+    .nav a:hover{background:#0c111b}
+    .nav a.active{background:#0c111b; border-color:var(--border)}
+    .nav .badge{margin-left:auto; background:var(--chip); padding:2px 8px; border-radius:999px; font-size:12px; color:#c8d7ee}
+
+    .content{padding:22px 24px}
+    .topbar{display:flex; align-items:center; gap:12px; justify-content:space-between}
+    .top-actions{display:flex; align-items:center; gap:10px}
+    .btn{appearance:none; border:1px solid var(--border); background:var(--panel); color:var(--text); padding:10px 14px; border-radius:12px; cursor:pointer; box-shadow:none}
+    .btn:hover{filter:brightness(1.05)}
+    .btn:focus{outline:none; box-shadow:var(--focus)}
+    .btn.brand{background:linear-gradient(135deg, #168fff, #30a5ff); border-color:#168fff; color:#001521; font-weight:700}
+    .btn.small{padding:8px 10px; font-size:13px; border-radius:10px}
+
+    .grid{display:grid; gap:16px}
+    .grid.cols-2{grid-template-columns:1fr 1fr}
+    .grid.cols-3{grid-template-columns:repeat(3,1fr)}
+    .grid.cols-4{grid-template-columns:repeat(4,1fr)}
+    @media (max-width:1100px){.app{grid-template-columns:82px 1fr} .hide-compact{display:none}}
+    @media (max-width:880px){.grid.cols-3,.grid.cols-4{grid-template-columns:1fr 1fr}}
+    @media (max-width:680px){.grid.cols-2,.grid.cols-3,.grid.cols-4{grid-template-columns:1fr} .topbar{flex-direction:column; align-items:stretch}}
+
+    .card{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow)}
+    .card h3{margin:0 0 8px; font-size:16px}
+    .card .head{padding:16px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; justify-content:space-between}
+    .card .body{padding:16px}
+
+    .pill{display:inline-flex; align-items:center; gap:6px; font-size:12px; background:var(--chip); color:#cde3ff; border:1px solid var(--border); padding:4px 10px; border-radius:999px}
+
+    /* Tables */
+    table{width:100%; border-collapse:separate; border-spacing:0; font-size:14px}
+    th,td{padding:10px 12px; text-align:left}
+    thead th{position:sticky; top:0; background:#0f141d; border-bottom:1px solid var(--border); z-index:1}
+    tbody tr{border-bottom:1px solid var(--border)}
+    tbody tr:hover{background:#0c111b}
+
+    /* Forms */
+    label{font-size:13px; color:#b5c8e6}
+    input[type="text"], input[type="date"], input[type="time"], input[type="number"], select, textarea{
+      width:100%; padding:10px 12px; border-radius:10px; background:#0c111b; color:var(--text); border:1px solid var(--border)
+    }
+    textarea{min-height:96px}
+
+    .kpi{display:flex; align-items:center; gap:12px}
+    .kpi .num{font-size:26px; font-weight:800}
+    .kpi .sub{font-size:12px; color:var(--muted)}
+
+    /* Tags */
+    .tag{padding:2px 8px; border-radius:999px; font-size:12px; background:#132034; border:1px solid var(--border)}
+    .tag.ok{background:#0f2a22; color:#bff6de; border-color:#21483e}
+    .tag.warn{background:#2a240f; color:#ffe1a3; border-color:#4b4118}
+    .tag.bad{background:#2a1515; color:#ffc7c7; border-color:#4a2020}
+
+    /* Patient Header */
+    .patient-header{display:flex; align-items:center; gap:14px}
+    .avatar{width:48px; height:48px; border-radius:14px; background:#1b2435; display:grid; place-items:center; font-weight:700}
+
+    /* Modal */
+    .modal{position:fixed; inset:0; display:none; place-items:center; background:rgba(0,0,0,.6); padding:16px}
+    .modal.open{display:grid}
+    .modal .dialog{width:min(780px, 96vw); background:var(--panel); border:1px solid var(--border); border-radius:18px; box-shadow:var(--shadow)}
+    .dialog .head{display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid var(--border)}
+
+    /* Toast */
+    .toast{position:fixed; right:16px; bottom:16px; background:#0d1523; border:1px solid var(--border); padding:12px 14px; border-radius:10px; box-shadow:var(--shadow); display:none}
+    .toast.show{display:block}
+
+    /* Utility */
+    .row{display:flex; gap:10px}
+    .row > *{flex:1}
+    .muted{color:var(--muted)}
+    .sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0}
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- SIDEBAR -->
+    <aside class="sidebar" aria-label="Primary">
+      <div class="brand" aria-label="Brand">
+        <div class="logo" aria-hidden="true">E</div>
+        <div class="hide-compact">
+          <div style="font-size:14px; opacity:.7">Demo</div>
+          <div style="font-size:18px">EHR System</div>
+        </div>
+      </div>
+
+      <div class="side-search">
+        <input id="globalSearch" placeholder="Search patients, MRN…" aria-label="Global search" />
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 21l-4.35-4.35" stroke="#6b778d" stroke-width="2" stroke-linecap="round"/><circle cx="11" cy="11" r="7" stroke="#6b778d" stroke-width="2" fill="none"/></svg>
+      </div>
+
+      <nav class="nav" id="nav">
+        <a href="#/dashboard" class="active"><span>🏠</span><span class="hide-compact">Dashboard</span></a>
+        <a href="#/patients"><span>👤</span><span class="hide-compact">Patients</span><span class="badge">Ctrl+K</span></a>
+        <a href="#/schedule"><span>📅</span><span class="hide-compact">Schedule</span></a>
+        <a href="#/orders"><span>🧪</span><span class="hide-compact">Orders</span></a>
+        <a href="#/labs"><span>🧬</span><span class="hide-compact">Labs</span></a>
+        <a href="#/meds"><span>💊</span><span class="hide-compact">Meds</span></a>
+        <a href="#/billing"><span>💳</span><span class="hide-compact">Billing</span></a>
+        <a href="#/messages"><span>✉️</span><span class="hide-compact">Messages</span><span class="badge" id="msgCount">3</span></a>
+        <a href="#/admin"><span>⚙️</span><span class="hide-compact">Admin</span></a>
+      </nav>
+      <div class="muted" style="font-size:12px; margin-top:auto">v1.0 – Front‑end demo only</div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="content" id="content" tabindex="-1">
+      <div class="topbar">
+        <div style="display:flex; align-items:center; gap:8px">
+          <button class="btn small" id="btnNewPatient" aria-haspopup="dialog">+ New Patient</button>
+          <button class="btn small" id="btnNewNote" aria-haspopup="dialog">+ Add Note</button>
+          <button class="btn small" id="btnOrderLab" aria-haspopup="dialog">+ Order Lab</button>
+        </div>
+        <div class="top-actions">
+          <span class="pill" title="Organization">🏥 General Hospital</span>
+          <span class="pill" title="Logged in user">👩‍⚕️ Dr. Nova</span>
+          <button class="btn small" id="btnDark">Theme</button>
+        </div>
+      </div>
+
+      <!-- ROUTER VIEWS -->
+      <section id="view"></section>
+    </main>
+  </div>
+
+  <!-- MODALS -->
+  <div class="modal" id="modalNewPatient" role="dialog" aria-modal="true" aria-labelledby="npTitle">
+    <div class="dialog">
+      <div class="head">
+        <h3 id="npTitle">Create Patient</h3>
+        <button class="btn small" data-close="modalNewPatient">✕</button>
+      </div>
+      <div class="body">
+        <form id="formNewPatient">
+          <div class="grid cols-2">
+            <div>
+              <label>First name</label>
+              <input name="first" required />
+            </div>
+            <div>
+              <label>Last name</label>
+              <input name="last" required />
+            </div>
+            <div>
+              <label>Date of birth</label>
+              <input type="date" name="dob" required />
+            </div>
+            <div>
+              <label>Gender</label>
+              <select name="gender">
+                <option>Female</option>
+                <option>Male</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div>
+              <label>Phone</label>
+              <input name="phone" />
+            </div>
+            <div>
+              <label>Allergies</label>
+              <input name="allergies" placeholder="Penicillin, …" />
+            </div>
+            <div class="row">
+              <div>
+                <label>Height (cm)</label>
+                <input type="number" name="height" />
+              </div>
+              <div>
+                <label>Weight (kg)</label>
+                <input type="number" name="weight" />
+              </div>
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:12px">
+            <button type="button" class="btn" data-close="modalNewPatient">Cancel</button>
+            <button class="btn brand">Create</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalNewNote" role="dialog" aria-modal="true" aria-labelledby="nnTitle">
+    <div class="dialog">
+      <div class="head">
+        <h3 id="nnTitle">Add Clinical Note (SOAP)</h3>
+        <button class="btn small" data-close="modalNewNote">✕</button>
+      </div>
+      <div class="body">
+        <form id="formNewNote">
+          <div class="grid cols-2">
+            <div>
+              <label>Patient</label>
+              <select name="patient" id="notePatient"></select>
+            </div>
+            <div>
+              <label>Encounter Date</label>
+              <input type="date" name="date" required />
+            </div>
+            <div>
+              <label>Subjective</label>
+              <textarea name="s"></textarea>
+            </div>
+            <div>
+              <label>Objective</label>
+              <textarea name="o"></textarea>
+            </div>
+            <div>
+              <label>Assessment</label>
+              <textarea name="a"></textarea>
+            </div>
+            <div>
+              <label>Plan</label>
+              <textarea name="p"></textarea>
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:12px">
+            <button type="button" class="btn" data-close="modalNewNote">Cancel</button>
+            <button class="btn brand">Save Note</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalOrderLab" role="dialog" aria-modal="true" aria-labelledby="olTitle">
+    <div class="dialog">
+      <div class="head">
+        <h3 id="olTitle">Order Laboratory Test</h3>
+        <button class="btn small" data-close="modalOrderLab">✕</button>
+      </div>
+      <div class="body">
+        <form id="formOrderLab">
+          <div class="grid cols-2">
+            <div>
+              <label>Patient</label>
+              <select name="patient" id="labPatient"></select>
+            </div>
+            <div>
+              <label>Priority</label>
+              <select name="priority">
+                <option>Routine</option>
+                <option>Urgent</option>
+                <option>STAT</option>
+              </select>
+            </div>
+            <div class="row" style="grid-column:1/-1">
+              <div>
+                <label>Panel</label>
+                <select name="panel" id="labPanel">
+                  <option value="BMP">Basic Metabolic Panel (BMP)</option>
+                  <option value="CBC">Complete Blood Count (CBC)</option>
+                  <option value="LFT">Liver Function Tests (LFT)</option>
+                  <option value="LIPID">Lipid Panel</option>
+                  <option value="A1C">HbA1c</option>
+                </select>
+              </div>
+              <div>
+                <label>Notes</label>
+                <input name="notes" placeholder="Clinical context, fasting?, …" />
+              </div>
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:12px">
+            <button type="button" class="btn" data-close="modalOrderLab">Cancel</button>
+            <button class="btn brand">Place Order</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ---------- Simple client-side state (mock database) ----------
+    const store = {
+      patients: JSON.parse(localStorage.getItem('ehr.patients')||'[]'),
+      notes: JSON.parse(localStorage.getItem('ehr.notes')||'[]'),
+      orders: JSON.parse(localStorage.getItem('ehr.orders')||'[]'),
+      messages: [
+        {id:1, from:'Lab', text:'CBC completed for J. Doe', date:'2025-09-01T08:20:00Z'},
+        {id:2, from:'Front Desk', text:'New patient arrived', date:'2025-09-02T03:10:00Z'},
+        {id:3, from:'Pharmacy', text:'Medication ready for pickup', date:'2025-09-02T04:40:00Z'},
+      ],
+    };
+
+    if(store.patients.length === 0){
+      // Seed demo data
+      store.patients = [
+        {id: 'P0001', first:'Jane', last:'Doe', dob:'1990-05-14', gender:'Female', phone:'+95 9 123 456 789', allergies:'Penicillin', height:165, weight:60, mrn:'MRN-23101', updated: Date.now()},
+        {id: 'P0002', first:'Aung', last:'Min', dob:'1985-11-02', gender:'Male', phone:'+95 9 765 432 100', allergies:'None', height:172, weight:72, mrn:'MRN-23102', updated: Date.now()},
+        {id: 'P0003', first:'Mya', last:'Hnin', dob:'2001-03-21', gender:'Female', phone:'+95 9 998 888 111', allergies:'Seafood', height:155, weight:48, mrn:'MRN-23103', updated: Date.now()},
+      ];
+      store.notes = [
+        {id:'N1', patient:'P0001', date:'2025-09-01', s:'Headache for 2 days', o:'BP 120/78, T 37.1°C', a:'Likely tension headache', p:'Hydration + acetaminophen PRN'},
+        {id:'N2', patient:'P0002', date:'2025-08-29', s:'Follow-up DM2', o:'A1c pending', a:'DM2 stable', p:'Continue metformin 500 mg BID'},
+      ];
+      store.orders = [
+        {id:'O1', patient:'P0002', panel:'A1C', priority:'Routine', notes:'Fasting not required', status:'In progress', date:'2025-08-29'},
+        {id:'O2', patient:'P0001', panel:'CBC', priority:'Urgent', notes:'R/o anemia', status:'Completed', date:'2025-08-30'},
+      ];
+      persist();
+    }
+
+    function persist(){
+      localStorage.setItem('ehr.patients', JSON.stringify(store.patients));
+      localStorage.setItem('ehr.notes', JSON.stringify(store.notes));
+      localStorage.setItem('ehr.orders', JSON.stringify(store.orders));
+      updateCounts();
+    }
+
+    function toast(msg){
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.add('show');
+      setTimeout(()=> t.classList.remove('show'), 2000);
+    }
+
+    // ---------- Router ----------
+    const routes = {
+      '#/dashboard': renderDashboard,
+      '#/patients': renderPatients,
+      '#/schedule': renderSchedule,
+      '#/orders': renderOrders,
+      '#/labs': renderLabs,
+      '#/meds': renderMeds,
+      '#/billing': renderBilling,
+      '#/messages': renderMessages,
+      '#/admin': renderAdmin,
+      '#/patient': renderPatientDetail, // expects ?id=...
+    };
+
+    function navigate(){
+      let hash = location.hash || '#/dashboard';
+      const [path, query] = hash.split('?');
+      document.querySelectorAll('.nav a').forEach(a=>{
+        a.classList.toggle('active', a.getAttribute('href')===path);
+      });
+      const view = document.getElementById('view');
+      const fn = routes[path] || renderNotFound;
+      view.innerHTML = fn(parseQuery(query));
+      attachViewListeners(path);
+      updateCounts();
+      document.getElementById('content').focus();
+    }
+
+    function parseQuery(q){
+      const params = {}; if(!q) return params;
+      q.split('&').forEach(kv=>{const [k,v] = kv.split('='); params[decodeURIComponent(k)] = decodeURIComponent(v||'')});
+      return params;
+    }
+
+    window.addEventListener('hashchange', navigate);
+    window.addEventListener('load', navigate);
+
+    // ---------- Views ----------
+    function kpiCard(label, value, sub){
+      return `<div class="card"><div class="body kpi"><div class="num">${value}</div><div><div>${label}</div><div class="sub">${sub||''}</div></div></div></div>`
+    }
+
+    function renderDashboard(){
+      const today = new Date().toISOString().slice(0,10);
+      const appts = demoAppointments().filter(a=>a.date===today).length;
+      return `
+        <div class="grid cols-3" style="margin-top:16px">
+          ${kpiCard('Patients', store.patients.length, 'Active records')}
+          ${kpiCard('Today\'s Appointments', appts, 'Scheduled')}
+          ${kpiCard('Open Orders', store.orders.filter(o=>o.status!=='Completed').length, 'Labs & imaging')}
+        </div>
+
+        <div class="grid cols-2" style="margin-top:16px">
+          <div class="card">
+            <div class="head"><h3>Recent Patients</h3><a class="btn small" href="#/patients">View all</a></div>
+            <div class="body">
+              <table>
+                <thead><tr><th>MRN</th><th>Name</th><th>DOB</th><th>Allergies</th></tr></thead>
+                <tbody>
+                  ${store.patients.slice(0,5).map(p=>`
+                    <tr tabindex="0" onclick="location.hash='#/patient?id=${p.id}'">
+                      <td>${p.mrn}</td>
+                      <td>${p.last}, ${p.first}</td>
+                      <td>${p.dob}</td>
+                      <td><span class="tag ${p.allergies && p.allergies!=='None' ? 'warn':''}">${p.allergies||'—'}</span></td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="head"><h3>Inbox</h3><a class="btn small" href="#/messages">Open</a></div>
+            <div class="body">
+              ${store.messages.slice(0,4).map(m=>`<div style="display:flex; gap:8px; padding:8px 0; border-bottom:1px solid var(--border)"><div class="pill">${m.from}</div><div>${m.text}</div></div>`).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPatients(params){
+      const q = (document.getElementById('globalSearch')?.value || '').toLowerCase();
+      const rows = store.patients
+        .filter(p=> `${p.first} ${p.last} ${p.mrn}`.toLowerCase().includes(q))
+        .map(p=>`
+          <tr>
+            <td>${p.mrn}</td>
+            <td><a href="#/patient?id=${p.id}">${p.last}, ${p.first}</a></td>
+            <td>${p.dob}</td>
+            <td>${p.gender}</td>
+            <td>${p.phone||'—'}</td>
+            <td><span class="tag ${p.allergies && p.allergies!=='None' ? 'warn':''}">${p.allergies||'—'}</span></td>
+          </tr>`).join('');
+      return `
+        <div class="card">
+          <div class="head"><h3>Patients</h3><div class="row" style="max-width:420px"><input id="patientFilter" placeholder="Filter by name or MRN"/><button class="btn small" id="exportPatients">Export CSV</button></div></div>
+          <div class="body">
+            <table role="grid" aria-label="Patient list">
+              <thead><tr><th>MRN</th><th>Name</th><th>DOB</th><th>Sex</th><th>Phone</th><th>Allergies</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPatientDetail(params){
+      const p = store.patients.find(x=>x.id===params.id);
+      if(!p){ return `<div class="card"><div class="body">Patient not found.</div></div>` }
+      const notes = store.notes.filter(n=>n.patient===p.id);
+      const orders = store.orders.filter(o=>o.patient===p.id);
+      return `
+        <div class="grid cols-3" style="margin-top:16px">
+          <div class="card" style="grid-column:1/-1">
+            <div class="body patient-header">
+              <div class="avatar" aria-hidden="true">${p.first[0]}${p.last[0]}</div>
+              <div style="flex:1">
+                <div style="font-weight:700; font-size:18px">${p.last}, ${p.first}</div>
+                <div class="muted">MRN ${p.mrn} · DOB ${p.dob} · ${p.gender} · ${p.phone||'—'}</div>
+              </div>
+              <div class="pill">Allergies: ${p.allergies||'—'}</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="head"><h3>Notes</h3><button class="btn small" onclick="openModal('modalNewNote', '${p.id}')">+ Add</button></div>
+            <div class="body">
+              ${notes.length? notes.map(n=>`<details style="margin-bottom:8px"><summary>${n.date} – ${n.a}</summary><div style="padding:8px 0"><b>S:</b> ${n.s||'—'}<br/><b>O:</b> ${n.o||'—'}<br/><b>A:</b> ${n.a||'—'}<br/><b>P:</b> ${n.p||'—'}</div></details>`).join('') : '<div class="muted">No notes</div>'}
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="head"><h3>Orders</h3><button class="btn small" onclick="openModal('modalOrderLab', '${p.id}')">+ Order</button></div>
+            <div class="body">
+              <table>
+                <thead><tr><th>Date</th><th>Panel</th><th>Priority</th><th>Status</th></tr></thead>
+                <tbody>
+                  ${orders.length? orders.map(o=>`<tr><td>${o.date}</td><td>${o.panel}</td><td>${o.priority}</td><td><span class="tag ${o.status==='Completed'?'ok':o.status==='In progress'?'warn':'bad'}">${o.status}</span></td></tr>`).join('') : '<tr><td colspan="4" class="muted">No orders</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="head"><h3>Vitals</h3><button class="btn small" onclick="quickAddVitals('${p.id}')">+ Quick add</button></div>
+            <div class="body">
+              <div class="row">
+                <div><label>BP</label><input id="v_bp" placeholder="120/80"/></div>
+                <div><label>HR</label><input id="v_hr" placeholder="72"/></div>
+              </div>
+              <div class="row" style="margin-top:8px">
+                <div><label>Temp (°C)</label><input id="v_temp" placeholder="36.8"/></div>
+                <div><label>SpO₂ (%)</label><input id="v_spo2" placeholder="98"/></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSchedule(){
+      const rows = demoAppointments().map(a=>`<tr><td>${a.date}</td><td>${a.time}</td><td><a href=\"#/patient?id=${a.patient}\">${patientName(a.patient)}</a></td><td>${a.reason}</td></tr>`).join('');
+      return `
+        <div class="card">
+          <div class="head"><h3>Schedule</h3><button class="btn small" onclick="addApptDemo()">+ Add</button></div>
+          <div class="body">
+            <table>
+              <thead><tr><th>Date</th><th>Time</th><th>Patient</th><th>Reason</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>`
+    }
+
+    function renderOrders(){
+      const rows = store.orders.map(o=> `<tr><td>${o.date}</td><td><a href=\"#/patient?id=${o.patient}\">${patientName(o.patient)}</a></td><td>${o.panel}</td><td>${o.priority}</td><td><span class="tag ${o.status==='Completed'?'ok':o.status==='In progress'?'warn':'bad'}">${o.status}</span></td></tr>`).join('');
+      return `
+        <div class="card">
+          <div class="head"><h3>Orders</h3><div class="row" style="max-width:420px"><select id="orderStatusFilter"><option value="all">All</option><option>In progress</option><option>Completed</option><option>Cancelled</option></select><button class="btn small" id="markAllCompleted">Mark all Completed</button></div></div>
+          <div class="body">
+            <table>
+              <thead><tr><th>Date</th><th>Patient</th><th>Panel</th><th>Priority</th><th>Status</th></tr></thead>
+              <tbody id="ordersTBody">${rows}</tbody>
+            </table>
+          </div>
+        </div>`
+    }
+
+    function renderLabs(){
+      return `<div class="card"><div class="head"><h3>Lab Results</h3></div><div class="body">Demo only – plug in LIS later.</div></div>`
+    }
+
+    function renderMeds(){
+      return `<div class="card"><div class="head"><h3>Medications</h3></div><div class="body">Active medication list is not implemented in this demo.</div></div>`
+    }
+
+    function renderBilling(){
+      return `<div class="card"><div class="head"><h3>Billing</h3></div><div class="body">Claims & invoices placeholder.</div></div>`
+    }
+
+    function renderMessages(){
+      return `
+        <div class="card">
+          <div class="head"><h3>Messages</h3><button class="btn small" onclick="clearInbox()">Clear</button></div>
+          <div class="body">
+            ${store.messages.map(m=>`<div style="display:flex; gap:8px; padding:8px 0; border-bottom:1px solid var(--border)"><div class="pill">${m.from}</div><div>${m.text}</div></div>`).join('')}
+          </div>
+        </div>`
+    }
+
+    function renderAdmin(){
+      return `
+        <div class="grid cols-2" style="margin-top:16px">
+          <div class="card"><div class="head"><h3>Organization</h3></div><div class="body">
+            <div class="row"><div><label>Facility Name</label><input value="General Hospital"/></div><div><label>Timezone</label><input value="Asia/Yangon"/></div></div>
+            <div class="row" style="margin-top:8px"><div><label>Default Encounter Duration (min)</label><input type="number" value="20"/></div><div><label>Auto-lock chart (days)</label><input type="number" value="3"/></div></div>
+          </div></div>
+          <div class="card"><div class="head"><h3>Security</h3></div><div class="body">
+            <label><input type="checkbox" checked/> Two-factor required</label><br/>
+            <label><input type="checkbox" checked/> Auto-logout after 15 minutes</label><br/>
+            <label><input type="checkbox" checked/> Session IP pinning</label>
+          </div></div>
+        </div>`
+    }
+
+    function renderNotFound(){
+      return `<div class="card"><div class="body">Page not found.</div></div>`
+    }
+
+    function attachViewListeners(path){
+      if(path==="#/patients"){ 
+        const f = document.getElementById('patientFilter');
+        f && f.addEventListener('input', ()=> navigate());
+        const btn = document.getElementById('exportPatients');
+        btn && btn.addEventListener('click', exportPatientsCSV);
+      }
+      if(path==="#/orders"){ 
+        const sel = document.getElementById('orderStatusFilter');
+        sel && sel.addEventListener('change', ()=>{
+          const val = sel.value;
+          const tbody = document.getElementById('ordersTBody');
+          const rows = store.orders
+            .filter(o=> val==='all' ? true : o.status===val)
+            .map(o=> `<tr><td>${o.date}</td><td><a href=\"#/patient?id=${o.patient}\">${patientName(o.patient)}</a></td><td>${o.panel}</td><td>${o.priority}</td><td><span class="tag ${o.status==='Completed'?'ok':o.status==='In progress'?'warn':'bad'}">${o.status}</span></td></tr>`).join('');
+          tbody.innerHTML = rows;
+        });
+        const markAll = document.getElementById('markAllCompleted');
+        markAll && markAll.addEventListener('click', ()=>{
+          store.orders.forEach(o=> o.status='Completed'); persist(); navigate(); toast('All orders marked completed');
+        })
+      }
+    }
+
+    function patientName(id){
+      const p = store.patients.find(x=>x.id===id); return p? `${p.last}, ${p.first}` : '—';
+    }
+
+    function demoAppointments(){
+      // simple predictable list (today +/-)
+      const today = new Date();
+      const d = (offset)=>{const x = new Date(today); x.setDate(x.getDate()+offset); return x.toISOString().slice(0,10)}
+      return [
+        {date:d(0), time:'09:00', patient:'P0001', reason:'Headache'},
+        {date:d(0), time:'09:30', patient:'P0002', reason:'DM follow-up'},
+        {date:d(1), time:'10:00', patient:'P0003', reason:'Allergy consult'},
+      ];
+    }
+
+    function addApptDemo(){ toast('Demo: appointment added'); }
+
+    function quickAddVitals(id){ toast('Vitals captured'); }
+
+    function clearInbox(){ store.messages = []; document.getElementById('msgCount').textContent = '0'; navigate(); }
+
+    // ---------- Modals ----------
+    function openModal(id, defaultPatient){
+      const m = document.getElementById(id); m.classList.add('open');
+      // populate patient selects
+      const selects = m.querySelectorAll('select[name="patient"]');
+      selects.forEach(sel=>{
+        sel.innerHTML = store.patients.map(p=>`<option value="${p.id}">${p.last}, ${p.first} (${p.mrn})</option>`).join('');
+        if(defaultPatient) sel.value = defaultPatient;
+      })
+      m.querySelector('input, textarea, select')?.focus();
+    }
+    function closeModal(id){ document.getElementById(id).classList.remove('open') }
+
+    document.querySelectorAll('[data-close]').forEach(btn=>{
+      btn.addEventListener('click', ()=> closeModal(btn.getAttribute('data-close')))
+    })
+
+    document.getElementById('btnNewPatient').addEventListener('click', ()=> openModal('modalNewPatient'))
+    document.getElementById('btnNewNote').addEventListener('click', ()=> openModal('modalNewNote'))
+    document.getElementById('btnOrderLab').addEventListener('click', ()=> openModal('modalOrderLab'))
+
+    // Submit handlers
+    document.getElementById('formNewPatient').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const f = e.target; const data = Object.fromEntries(new FormData(f).entries());
+      const id = 'P' + (Math.random().toString().slice(2,6));
+      const mrn = 'MRN-' + Math.floor(Math.random()*90000+10000);
+      store.patients.unshift({ id, mrn, ...data, height:+data.height||null, weight:+data.weight||null, updated: Date.now()});
+      persist(); closeModal('modalNewPatient'); toast('Patient created'); location.hash = `#/patient?id=${id}`;
+    })
+
+    document.getElementById('formNewNote').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      store.notes.unshift({ id:'N'+Date.now(), ...data });
+      persist(); closeModal('modalNewNote'); toast('Note saved'); navigate();
+    })
+
+    document.getElementById('formOrderLab').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      store.orders.unshift({ id:'O'+Date.now(), status:'In progress', date:new Date().toISOString().slice(0,10), ...data });
+      persist(); closeModal('modalOrderLab'); toast('Order placed'); navigate();
+    })
+
+    // Global search + shortcuts
+    document.getElementById('globalSearch').addEventListener('input', ()=>{
+      if(location.hash.startsWith('#/patients')) navigate();
+    })
+
+    document.addEventListener('keydown', (e)=>{
+      if(e.ctrlKey && e.key.toLowerCase()==='k'){ e.preventDefault(); location.hash = '#/patients'; document.getElementById('globalSearch').focus(); }
+    })
+
+    // Export
+    function exportPatientsCSV(){
+      const rows = [ ['MRN','First','Last','DOB','Sex','Phone','Allergies'], ...store.patients.map(p=>[p.mrn,p.first,p.last,p.dob,p.gender,p.phone||'',p.allergies||'']) ];
+      const csv = rows.map(r=> r.map(x=>`"${String(x).replaceAll('"','""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], {type:'text/csv'}); const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement('a'), {href:url, download:'patients.csv'}); a.click();
+      setTimeout(()=> URL.revokeObjectURL(url), 1000);
+    }
+
+    // Theme toggle
+    document.getElementById('btnDark').addEventListener('click', ()=>{
+      const dark = getComputedStyle(document.documentElement).getPropertyValue('--bg');
+      if(dark.trim()==='#0b0e13'){
+        document.documentElement.style.setProperty('--bg', '#f6f7fb');
+        document.documentElement.style.setProperty('--panel', '#ffffff');
+        document.documentElement.style.setProperty('--panel-2', '#f0f3f9');
+        document.documentElement.style.setProperty('--text', '#0b0e13');
+        document.documentElement.style.setProperty('--muted', '#54607a');
+        document.documentElement.style.setProperty('--border', '#e5e9f2');
+        document.documentElement.style.setProperty('--chip', '#eef3fb');
+      } else {
+        document.documentElement.style.setProperty('--bg', '#0b0e13');
+        document.documentElement.style.setProperty('--panel', '#121721');
+        document.documentElement.style.setProperty('--panel-2', '#0f141d');
+        document.documentElement.style.setProperty('--text', '#e8eef8');
+        document.documentElement.style.setProperty('--muted', '#6b778d');
+        document.documentElement.style.setProperty('--border', '#212a38');
+        document.documentElement.style.setProperty('--chip', '#1b2534');
+      }
+    })
+
+    function updateCounts(){
+      document.getElementById('msgCount').textContent = String(store.messages.length);
+    }
+  </script>
+</body>
+</html>
